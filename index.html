@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Seguimiento de los avances de delimitación de fajas marginales por tramo y cuenca.">
+<title>Avance de fajas marginales</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --background: #f7fafc;
+  --foreground: #132940;
+  --card: #ffffff;
+  --muted-foreground: #506277;
+  --border: #cfdae4;
+  --input: #8c9eb1;
+  --ring: #007888;
+  --primary: #154e62;
+  --primary-foreground: #ffffff;
+  --viz-series-1: #197a91;
+  --viz-series-2: #26714d;
+  --destructive: #a42f36;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #122131;
+    --foreground: #e3edf6;
+    --card: #1a2b3e;
+    --muted-foreground: #adbdce;
+    --border: #3c536a;
+    --input: #8196ab;
+    --ring: #63c4d2;
+    --primary: #a4dfe5;
+    --primary-foreground: #112a3a;
+    --viz-series-1: #6ec7d6;
+    --viz-series-2: #7bd3a5;
+    --destructive: #ffb0ad;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 15px/1.42 system-ui, "Segoe UI", sans-serif;
+}
+main { width: min(100%, 1190px); margin: 0 auto; padding: clamp(0.75rem, 2.5vw, 2.2rem); }
+main #avance-fajas .fajas-header { padding-inline-end: 0; }
+.text-small { font-size: 0.83rem; }
+.text-nowrap { white-space: nowrap; }
+.text-end { text-align: right; }
+.text-center { text-align: center; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.form-label { display: grid; gap: 0.28rem; font-size: 0.83rem; font-weight: 600; }
+.form-select, .btn {
+  font: inherit; padding: 0.52rem 0.72rem; min-height: 2.6rem; border-radius: 0.5rem;
+  background: var(--card); color: var(--foreground); border: 1px solid var(--input);
+}
+.form-select { max-width: 100%; min-width: 0; }
+.btn { font-weight: 660; cursor: pointer; }
+.btn:disabled { opacity: 0.65; cursor: wait; }
+.btn-primary { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+.btn:focus-visible, .form-select:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 0.8rem; padding: 0.65rem 0.78rem;
+}
+.viz-grid { display: grid; gap: 0.65rem; }
+.viz-stat-value { font-size: clamp(1.45rem, 3.4vw, 2.2rem); line-height: 1.15; }
+.table-responsive { position: relative; max-width: 100%; overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.88rem; }
+.table :is(th,td) { padding: 0.42rem 0.48rem; border-bottom: 1px solid var(--border); }
+.fajas-detail { background: var(--card); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+[hidden] { display: none !important; }
+
+</style>
+</head>
+<body>
+<main>
+
+
+<section id="avance-fajas" class="fajas" aria-labelledby="fajas-title">
+  <header class="fajas-header">
+    <div>
+      <h1 id="fajas-title">Avance de fajas marginales</h1>
+      <p class="fajas-subtitle">Rímac, Chillón, Supe, Pativilca y Fortaleza</p>
+      <p class="fajas-subtitle text-small">Fecha de corte · 17/12/2026</p>
+    </div>
+    <label class="form-label fajas-basin">Filtrar por cuenca
+      <select class="form-select" data-basin>
+        <option value="">Todas las cuencas</option>
+        <option value="Rímac">Rímac</option>
+        <option value="Chillón">Chillón</option>
+        <option value="Supe">Supe</option>
+        <option value="Pativilca">Pativilca</option>
+        <option value="Fortaleza">Fortaleza</option>
+      </select>
+    </label>
+  </header>
+
+  <div class="fajas-layout">
+    <div>
+      <div class="viz-grid fajas-stats" aria-live="polite">
+        <div class="card viz-stat">
+          <span class="text-small">Tramos registrados</span>
+          <strong class="viz-stat-value tabular-nums" data-total></strong>
+          <span class="text-small" data-types></span>
+        </div>
+        <div class="card viz-stat">
+          <span class="text-small">Longitud registrada</span>
+          <strong class="viz-stat-value tabular-nums"><span data-km></span> <small>km</small></strong>
+          <span class="text-small" data-scope></span>
+        </div>
+      </div>
+
+      <section class="fajas-summary" aria-labelledby="fajas-summary-title">
+        <h2 id="fajas-summary-title">Tramos por hito</h2>
+        <ul class="fajas-bars" data-bars aria-live="polite"></ul>
+      </section>
+    </div>
+
+    <section class="fajas-detail" aria-labelledby="fajas-detail-title">
+      <div class="fajas-detail-head">
+        <h2 id="fajas-detail-title">Ficha del tramo</h2>
+        <label class="form-label">Tramo
+          <select class="form-select" data-reach></select>
+        </label>
+      </div>
+      <div data-detail aria-live="polite"></div>
+    </section>
+  </div>
+
+  <section class="fajas-hydrology" data-studies aria-labelledby="fajas-hydrology-title">
+    <div class="fajas-matrix-head">
+      <h2 id="fajas-hydrology-title">Estudios hidrológicos de cuenca</h2>
+      <span class="text-small">Caracterización preliminar · PISCOp v3.0 · 1981–2025</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th scope="col">Cuenca</th>
+            <th scope="col" class="text-end">Área SIG (km²)</th>
+            <th scope="col" class="text-end">Precipitación media anual (mm)</th>
+            <th scope="col" class="text-end">Lluvia dic.–abr.</th>
+            <th scope="col" class="text-end">Mayor lluvia diaria areal (mm)</th>
+          </tr>
+        </thead>
+        <tbody data-study-table></tbody>
+      </table>
+    </div>
+    <p class="fajas-source text-small">Caudales de diseño e hidrogramas por punto de control pendientes. La lluvia es un promedio espacial de toda la cuenca.</p>
+  </section>
+
+  <section class="fajas-matrix" aria-labelledby="fajas-matrix-title">
+    <div class="fajas-matrix-head">
+      <h2 id="fajas-matrix-title">Matriz por tramo</h2>
+      <span class="text-small">Actividades completadas / total por bloque. «—» indica que el bloque está sin registro.</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th scope="col">Fuente</th>
+            <th scope="col">Cuenca</th>
+            <th scope="col">Tipo</th>
+            <th scope="col" class="text-end">km</th>
+            <th scope="col" class="text-center">Topografía</th>
+            <th scope="col" class="text-center">Hidrología</th>
+            <th scope="col" class="text-center">Hidráulica y delimitación</th>
+            <th scope="col" class="text-center">VTC a publicación</th>
+            <th scope="col" class="text-center">Prioridad ALA</th>
+          </tr>
+        </thead>
+        <tbody data-table></tbody>
+      </table>
+    </div>
+    <p class="fajas-source text-small">Fuentes · Matriz inicial de Rímac y Chillón y Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1. VTC significa verificación técnica de campo y RD, resolución directoral.</p>
+  </section>
+</section>
+
+<style>
+  #avance-fajas {
+    --fajas-data: var(--viz-series-1, var(--blue));
+    --fajas-mark: var(--viz-series-2, var(--green));
+    --fajas-track: color-mix(in srgb, var(--foreground) 9%, var(--background));
+    --fajas-tint: color-mix(in srgb, var(--fajas-data) 8%, var(--background));
+    color: var(--foreground);
+    padding-block: 0.45rem 1rem;
+  }
+  #avance-fajas h1 {
+    font-size: clamp(1.65rem, 4vw, 2.4rem);
+    line-height: 1.12;
+    letter-spacing: -0.045em;
+    margin: 0;
+  }
+  #avance-fajas h2 { font-size: 1.1rem; line-height: 1.3; margin: 0; }
+  #avance-fajas h3 { font-size: 0.82rem; line-height: 1.35; margin: 0 0 0.28rem; }
+  #avance-fajas .fajas-subtitle { margin: 0.36rem 0 0; color: var(--muted-foreground); }
+  #avance-fajas .fajas-header {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem;
+    flex-wrap: wrap; border-bottom: 1px solid var(--border); padding: 0.55rem 6rem 1rem 0;
+  }
+  #avance-fajas .fajas-basin { min-width: min(11rem, 100%); margin: 0; }
+  #avance-fajas .fajas-layout {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.37fr);
+    gap: clamp(1rem, 2.7vw, 1.8rem); margin-block: 1.15rem;
+    align-items: start;
+  }
+  #avance-fajas .fajas-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #avance-fajas .fajas-stats strong { display: block; margin-block: 0.12rem; }
+  #avance-fajas .fajas-stats small { font-size: 0.53em; font-weight: 550; }
+  #avance-fajas .fajas-summary { margin-top: 1.1rem; }
+  #avance-fajas .fajas-bars { list-style: none; padding: 0; margin: 0.7rem 0 0; display: grid; gap: 0.61rem; }
+  #avance-fajas .fajas-bar-line { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+  #avance-fajas .fajas-bar-value { white-space: nowrap; font-weight: 650; }
+  #avance-fajas .fajas-bar-track { height: 0.4rem; border-radius: 1rem; background: var(--fajas-track); margin-top: 0.26rem; }
+  #avance-fajas .fajas-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--fajas-data); }
+  #avance-fajas .fajas-detail { border: 1px solid var(--border); border-radius: 0.8rem; overflow: clip; }
+  #avance-fajas .fajas-detail-head {
+    background: var(--fajas-tint); padding: 0.8rem 0.95rem 0.65rem; display: grid; gap: 0.55rem;
+  }
+  #avance-fajas .fajas-detail-head label { margin: 0; }
+  #avance-fajas .fajas-meta { margin: 0; padding: 0.55rem 0.95rem 0.45rem; }
+  #avance-fajas .fajas-evidence { padding: 0.52rem 0.95rem 0.62rem; border-top: 1px solid var(--border); }
+  #avance-fajas .fajas-coordinates { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem 0.6rem; }
+  #avance-fajas .fajas-coordinates dt { font-weight: 650; }
+  #avance-fajas .fajas-coordinates dd { margin: 0; overflow-wrap: anywhere; }
+  #avance-fajas .fajas-notes { margin: 0.55rem 0 0; padding-inline-start: 1rem; }
+  #avance-fajas .fajas-notes li + li { margin-top: 0.27rem; }
+  #avance-fajas .fajas-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #avance-fajas .fajas-group { padding: 0.53rem 0.95rem 0.58rem; border-top: 1px solid var(--border); }
+  #avance-fajas .fajas-group:nth-child(even) { border-inline-start: 1px solid var(--border); }
+  #avance-fajas .fajas-checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.27rem; }
+  #avance-fajas .fajas-checklist li { display: grid; gap: 0.35rem; grid-template-columns: 1rem minmax(0, 1fr); line-height: 1.3; }
+  #avance-fajas .fajas-mark { color: var(--fajas-mark); font-weight: 750; }
+  #avance-fajas .fajas-blank { color: var(--muted-foreground); }
+  #avance-fajas .fajas-working { color: var(--fajas-data); font-weight: 750; }
+  #avance-fajas .fajas-pending { color: var(--muted-foreground); font-weight: 750; }
+  #avance-fajas .fajas-legend { padding: 0.42rem 0.95rem 0.5rem; border-top: 1px solid var(--border); display: flex; gap: 0.85rem; flex-wrap: wrap; }
+  #avance-fajas :is(.fajas-matrix, .fajas-hydrology) { border-top: 1px solid var(--border); padding-top: 1rem; }
+  #avance-fajas .fajas-hydrology { margin-bottom: 1.05rem; }
+  #avance-fajas .fajas-matrix-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.28rem 0.8rem; margin-bottom: 0.5rem; }
+  #avance-fajas thead { background: var(--fajas-tint); }
+  #avance-fajas .fajas-matrix tbody th { text-align: left; font-weight: 570; }
+  #avance-fajas .fajas-matrix tbody tr[data-selected] { background: var(--fajas-tint); }
+  #avance-fajas .fajas-ratio[data-full] { font-weight: 750; }
+  #avance-fajas .fajas-source { margin: 0.55rem 0 0; color: var(--muted-foreground); }
+  @media (max-width: 690px) {
+    #avance-fajas .fajas-layout { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 520px) {
+    #avance-fajas .fajas-header { padding-inline-end: 0; align-items: flex-start; }
+    #avance-fajas .fajas-matrix table { min-width: 45rem; }
+    #avance-fajas .fajas-hydrology table { min-width: 34rem; }
+  }
+  @media (max-width: 360px) {
+    #avance-fajas .fajas-groups { grid-template-columns: minmax(0, 1fr); }
+    #avance-fajas .fajas-group:nth-child(even) { border-inline-start: 0; }
+  }
+</style>
+
+<script id="datos-tramos" type="application/json">[{"id":"1","name":"BARRANCO","basin":"Rímac","type":"Quebrada","km":5.5,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"2","name":"BLANCO","basin":"Rímac","type":"Río","km":15.0,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"3","name":"RIMAC (Antajasha)","basin":"Rímac","type":"Río","km":4.4,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Completado","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"4","name":"LAS CRUCES","basin":"Rímac","type":"Quebrada","km":1.4,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"5","name":"CHOCANO","basin":"Rímac","type":"Quebrada","km":1.4,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"6","name":"SANTA MARIA 1Z","basin":"Rímac","type":"Quebrada","km":1.1,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"7","name":"SANTA MARIA 2Z","basin":"Rímac","type":"Quebrada","km":1.6,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"8","name":"SANTA ANA HUAYCO","basin":"Rímac","type":"Quebrada","km":4.6,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"9","name":"BUENOS AIRES","basin":"Rímac","type":"Quebrada","km":4.2,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"10","name":"CHINGOLAY","basin":"Rímac","type":"Quebrada","km":0.6,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Sin registro"],["Completado","Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"11","name":"EL PEDREGAL","basin":"Rímac","type":"Quebrada","km":1.0,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"12","name":"CASA VIEJA","basin":"Rímac","type":"Quebrada","km":2.0,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"13","name":"VIZCACHERA","basin":"Rímac","type":"Quebrada","km":1.6,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"14","name":"BOUGAINVILLEA","basin":"Rímac","type":"Quebrada","km":1.4,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"15","name":"PARCA ALTA","basin":"Rímac","type":"Quebrada","km":2.0,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"16","name":"HUANCHIPUQUIO","basin":"Chillón","type":"Quebrada","km":3.7,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"17","name":"PAN DE AZUCAR","basin":"Chillón","type":"Quebrada","km":3.6,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"18","name":"OROBEL","basin":"Chillón","type":"Quebrada","km":4.8,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"19","name":"QUISQUICHACA","basin":"Chillón","type":"Río","km":12.6,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"20","name":"COTABAMBA","basin":"Chillón","type":"Quebrada","km":5.7,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"21","name":"CHILLON1","basin":"Chillón","type":"Río","km":29.1,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Completado","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"22","name":"CHILLON2","basin":"Chillón","type":"Río","km":3.5,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"23","name":"CHILLON3","basin":"Chillón","type":"Río","km":3.7,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Completado"],["Completado","Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"24","name":"CHILLON4","basin":"Chillón","type":"Río","km":25.4,"priority":null,"start":[null,null],"end":[null,null],"blocks":[["Completado","Completado","Sin registro"],["Completado","Completado","Completado","Completado"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Matriz inicial de avances de Rímac y Chillón"},{"id":"ala-11","name":"Río Supe","basin":"Supe","type":"Río","km":9.58,"priority":11,"start":[233442,8791245],"end":[241062,8795810],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"},{"id":"ala-3","name":"Mesa Redonda (Los Chunchos)","basin":"Supe","type":"Quebrada","km":7.68,"priority":3,"start":[229922,8793210],"end":[234641,8798826],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"},{"id":"ala-2","name":"Limoncillo","basin":"Supe","type":"Quebrada","km":3.5,"priority":2,"start":[231579,8794311],"end":[234459,8795914],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"},{"id":"ala-1","name":"Quebrada S/N","basin":"Supe","type":"Quebrada","km":1.9,"priority":1,"start":[233608,8795351],"end":[234843,8796563],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"},{"id":"ala-6","name":"Taita Laynas","basin":"Pativilca","type":"Quebrada","km":6.84,"priority":6,"start":[224373,8802705],"end":[230386,8800607],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"},{"id":"ala-7","name":"Venado Muerto","basin":"Pativilca","type":"Quebrada","km":5.91,"priority":7,"start":[222236,8810962],"end":[226930,8810977],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"},{"id":"ala-4","name":"Pichus","basin":"Pativilca","type":"Quebrada","km":3.53,"priority":4,"start":[218375,8810706],"end":[220785,8813110],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"},{"id":"ala-5","name":"Hornillos","basin":"Pativilca","type":"Quebrada","km":6.27,"priority":5,"start":[218987,8818190],"end":[224897,8819107],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"},{"id":"ala-8","name":"De la Isla","basin":"Pativilca","type":"Quebrada","km":2.49,"priority":8,"start":[220783,8822461],"end":[220609,8824780],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"},{"id":"ala-9","name":"Río Fortaleza · tramo 1","basin":"Fortaleza","type":"Río","km":4.86,"priority":9,"start":[197461,8830361],"end":[197861,8835199],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"},{"id":"ala-10","name":"Río Fortaleza · tramo 2","basin":"Fortaleza","type":"Río","km":18.3,"priority":10,"start":[200857,8844681],"end":[212283,8856687],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"},{"id":"ala-12","name":"Julquillas","basin":"Fortaleza","type":"Quebrada","km":21.7,"priority":12,"start":[197372,8830026],"end":[213490,8840770],"blocks":[["Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"],["Sin registro","Sin registro","Sin registro","Sin registro"]],"updated":"","source":"Memorando N.º 0458-2025-ANA-AAA.CF-ALA.B, p. 1"}]</script>
+<script>
+(() => {
+  const root = document.getElementById("avance-fajas");
+  const find = (key) => root.querySelector(`[data-${key}]`);
+  const completed = "Completado";
+  const inProgress = "En curso";
+  const unrecorded = "Sin registro";
+  const groups = [
+    {name: "Topografía", fields: ["Estudio de campo", "Nubes de puntos LAS", "Procesamiento de imágenes"]},
+    {name: "Hidrología", fields: ["Delimitación de cuencas", "Análisis estadístico", "Modelamiento hidrológico", "Informe y memoria descriptiva"]},
+    {name: "Hidráulica y delimitación", fields: ["Rugosidad de Manning", "Modelamiento hidráulico", "Propuesta de delimitación de faja marginal", "Informe y memoria descriptiva"]},
+    {name: "VTC a publicación", fields: ["Verificación técnica de campo", "Informe técnico-legal", "Emisión de RD", "Publicación"]}
+  ];
+
+  const studies = [
+    {basin: "Fortaleza", area: 2353.0, mean: 237.9, wet: 86.4, max: 15.1, date: "03/02/2019"},
+    {basin: "Pativilca", area: 4601.7, mean: 531.1, wet: 83.2, max: 18.3, date: "17/12/1997"},
+    {basin: "Supe", area: 1021.2, mean: 110.8, wet: 89.0, max: 12.0, date: "05/02/2002"}
+  ];
+  const localEvidence = {
+    3: [
+      "Inspección ocular del 29/09/2026. El Acta N.º 0004 y su anexo fotográfico registran excavación de 5 a 9 m de ancho, bordo, badén y cerco prefabricado.",
+      "La Carta Múltiple N.º 003-2026 convocó la reunión del 14/09/2026 en Las Minas. El Informe Técnico N.º 0162-2026 documenta la reunión y reitera la urgencia de la delimitación."
+    ],
+    2: ["El Informe Técnico N.º 0162-2026 reitera la urgencia para Limoncillo y ubica la quebrada en su figura de la p. 8."]
+  };
+  const basinDiscrepancies = new Set([4, 6, 7]);
+  const isComplete = (state) => state === completed;
+  const milestones = [
+    ["Topografía completa", ({blocks}) => blocks[0].every(isComplete)],
+    ["Hidrología completa", ({blocks}) => blocks[1].every(isComplete)],
+    ["Propuesta de delimitación", ({blocks}) => isComplete(blocks[2][2])],
+    ["Verificación técnica de campo", ({blocks}) => isComplete(blocks[3][0])],
+    ["Emisión de RD", ({blocks}) => isComplete(blocks[3][2])]
+  ];
+  const stateIcons = {
+    [completed]: ["✓", "mark"],
+    [inProgress]: ["◐", "working"],
+    "Pendiente": ["○", "pending"],
+    [unrecorded]: ["—", "blank"]
+  };
+  const safeHtml = (value) => String(value).replace(/[&<>"']/g, (char) =>
+    ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[char]);
+  const number = new Intl.NumberFormat("es-PE", {maximumFractionDigits: 2});
+  const oneDecimal = new Intl.NumberFormat("es-PE", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const basin = find("basin");
+  const reach = find("reach");
+  const reaches = JSON.parse(document.getElementById("datos-tramos").textContent);
+  let visible = reaches;
+
+  function updateScope(preferred) {
+    const showAll = basin.value === "";
+    visible = reaches.filter((row) => showAll || row.basin === basin.value);
+    const riverCount = visible.filter((row) => row.type === "Río").length;
+    const creekCount = visible.length - riverCount;
+    const length = visible.reduce((sum, row) => sum + row.km, 0);
+    const pending = visible.filter(({priority}) => priority !== null);
+    const pendingLength = pending.reduce((sum, row) => sum + row.km, 0);
+    find("total").textContent = visible.length;
+    find("km").textContent = number.format(length);
+    find("types").textContent = `${riverCount} ${riverCount === 1 ? "río" : "ríos"} · ${creekCount} ${creekCount === 1 ? "quebrada" : "quebradas"}`;
+    find("scope").textContent = pending.length
+      ? `${number.format(pendingLength)} km en tramos con prioridad ALA`
+      : "Suma de los tramos de la selección";
+
+    find("bars").innerHTML = milestones.map(([label, matches]) => {
+      const count = visible.filter(matches).length;
+      return `<li>
+        <div class="fajas-bar-line"><span>${label}</span><span class="fajas-bar-value tabular-nums">${count} / ${visible.length}</span></div>
+        <div class="fajas-bar-track" aria-hidden="true"><span class="fajas-bar-fill" style="width:${100 * count / visible.length}%"></span></div>
+      </li>`;
+    }).join("");
+
+    reach.replaceChildren(...visible.map(({id, name}) => new Option(name, id)));
+    const chosen = visible.find((row) => row.id === preferred)
+      ?? visible.find(({blocks}) => isComplete(blocks[3][0]))
+      ?? visible.find(({priority}) => priority === 3)
+      ?? visible[0];
+    reach.value = chosen.id;
+
+    find("table").innerHTML = visible.map(({id, name, basin, type, km, blocks, priority}) => `<tr data-row="${id}">
+      <th scope="row">${safeHtml(name)}</th><td>${safeHtml(basin)}</td><td>${safeHtml(type)}</td><td class="text-end tabular-nums">${number.format(km)}</td>
+      ${blocks.map((states) => {
+        if (states.every((state) => state === unrecorded)) {
+          return '<td class="text-center"><span aria-hidden="true">—</span><span class="sr-only">Sin registro</span></td>';
+        }
+        const count = states.filter(isComplete).length;
+        const active = states.filter((state) => state === inProgress).length;
+        const secondary = active ? `<br><small>${active} en curso</small>` : "";
+        return `<td class="text-center tabular-nums"><span class="fajas-ratio" ${count === states.length ? "data-full" : ""}>${count}/${states.length}</span>${secondary}</td>`;
+      }).join("")}
+      <td class="text-center tabular-nums">${priority ?? "—"}</td>
+    </tr>`).join("");
+    updateStudies(showAll);
+    updateDetail();
+  }
+
+  function updateStudies(showAll) {
+    const visibleStudies = studies.filter(({basin: name}) => showAll || name === basin.value);
+    find("studies").hidden = visibleStudies.length === 0;
+    find("study-table").innerHTML = visibleStudies.map(({basin, area, mean, wet, max, date}) => `<tr>
+      <th scope="row">${basin}</th>
+      <td class="text-end tabular-nums">${oneDecimal.format(area)}</td>
+      <td class="text-end tabular-nums">${oneDecimal.format(mean)}</td>
+      <td class="text-end tabular-nums">${oneDecimal.format(wet)} %</td>
+      <td class="text-end tabular-nums">${oneDecimal.format(max)} <span class="text-small text-nowrap">· ${date}</span></td>
+    </tr>`).join("");
+  }
+
+  function priorityDetail(row) {
+    const originalPriority = Number(/^ala-(\d+)$/.exec(row.id)?.[1]);
+    const notes = (localEvidence[originalPriority] ?? []).slice();
+    if (basinDiscrepancies.has(originalPriority)) {
+      notes.push("Adscripción por verificar. Los dos extremos consignados en el memorando caen en la intercuenca 137579 al proyectarlos en UTM 18S sobre la capa local.");
+    }
+    if (row.priority === null && row.start[0] === null && !notes.length) return "";
+    const coordinates = row.start[0] === null ? "" : `<dl class="fajas-coordinates tabular-nums" aria-label="Coordenadas UTM WGS84">
+          <div><dt>Inicio UTM WGS84</dt><dd>${row.start[0]} E · ${row.start[1]} N</dd></div>
+          <div><dt>Fin UTM WGS84</dt><dd>${row.end[0]} E · ${row.end[1]} N</dd></div>
+        </dl>`;
+    return `<div class="fajas-evidence text-small">
+        <h3>${row.priority === null ? "Antecedentes del tramo" : `Prioridad ALA ${row.priority}`}</h3>
+        ${coordinates}
+        ${notes.length ? `<ul class="fajas-notes">${notes.map((note) => `<li>${note}</li>`).join("")}</ul>` : ""}
+      </div>`;
+  }
+
+  function updateDetail() {
+    const row = visible.find(({id}) => id === reach.value);
+    const selected = find("table").querySelector("[data-selected]");
+    selected?.removeAttribute("data-selected");
+    find("table").querySelector(`[data-row="${row.id}"]`).setAttribute("data-selected", "");
+    const updated = row.updated ? " · Actualizado el " + row.updated.split("-").reverse().join("/") : "";
+    find("detail").innerHTML = `
+      <p class="fajas-meta text-small">${safeHtml(row.type)} · Cuenca ${safeHtml(row.basin)} · <strong>${number.format(row.km)} km${row.priority === null ? "" : " propuestos"}</strong>${updated}</p>
+      <div class="fajas-groups">${groups.map(({name, fields}, group) => `<section class="fajas-group">
+        <h3>${name}</h3>
+        <ul class="fajas-checklist text-small">${fields.map((field, index) => {
+          const state = row.blocks[group][index];
+          const [mark, color] = stateIcons[state];
+          return `<li><span aria-hidden="true" class="fajas-${color}">${mark}</span>
+            <span>${field}<span class="sr-only">, ${state}</span></span></li>`;
+        }).join("")}</ul>
+      </section>`).join("")}</div>
+      <div class="fajas-legend text-small">
+        ${Object.entries(stateIcons).map(([state, [mark, color]]) => `<span><strong class="fajas-${color}" aria-hidden="true">${mark}</strong> ${state}</span>`).join("")}
+      </div>
+      ${priorityDetail(row)}
+      ${row.source ? `<p class="fajas-meta text-small">Fuente inicial · ${safeHtml(row.source)}</p>` : ""}`;
+  }
+
+  function updateBasins(previous) {
+    const names = [...new Set(reaches.map((row) => row.basin))];
+    basin.replaceChildren(new Option("Todas las cuencas", ""), ...names.map((name) => new Option(name, name)));
+    basin.value = names.includes(previous) ? previous : "";
+  }
+
+  basin.addEventListener("change", () => updateScope(reach.value));
+  reach.addEventListener("change", updateDetail);
+  updateBasins("");
+  updateScope();
+})();
+</script>
+
+</main>
+</body>
+</html>
